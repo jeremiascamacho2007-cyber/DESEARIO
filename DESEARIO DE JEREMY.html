@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DESEARIO</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;700&display=swap');
+        body { 
+            font-family: 'Outfit', sans-serif; 
+            background-color: #0b0f1a; 
+            color: #ffffff;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .card-dream {
+            background: linear-gradient(145deg, #1e293b, #0f172a);
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 20px;
+        }
+        .progress-container {
+            height: 14px;
+            background: #334155;
+            border-radius: 7px;
+            overflow: hidden;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #10b981, #3b82f6);
+            transition: width 0.8s cubic-bezier(0.17, 0.67, 0.83, 0.67);
+        }
+        .modal-blur {
+            backdrop-filter: blur(8px);
+            background: rgba(0,0,0,0.8);
+        }
+        input::-webkit-outer-spin-button, input::-webkit-inner-spin-button {
+            -webkit-appearance: none; margin: 0;
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="p-4 min-h-screen">
+
+    <!-- PANTALLA PRINCIPAL: LISTADO -->
+    <div id="view-list" class="max-w-md mx-auto space-y-6">
+        <header class="flex justify-between items-center py-6">
+            <div>
+                <h1 class="text-3xl font-extrabold text-blue-400 italic">Mis Metas ü¶à</h1>
+                <p class="text-gray-400 text-sm italic">Se recomienda discreciÛn, son tus deseos</p>
+            </div>
+            <button onclick="openAddModal()" class="bg-blue-600 hover:bg-blue-500 p-3 rounded-2xl shadow-lg active:scale-90 transition-all">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 4v16m8-8H4" />
+                </svg>
+            </button>
+        </header>
+
+        <div id="dreams-list" class="space-y-4">
+            <!-- Dreams are rendered here -->
+        </div>
+    </div>
+
+    <!-- VISTA DE DETALLE (EL SUE√ëO INDIVIDUAL) -->
+    <div id="view-detail" class="hidden max-w-md mx-auto space-y-6 animate-fade-in">
+        <button onclick="goBack()" class="flex items-center text-gray-400 font-bold gap-2 active:scale-95 py-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clip-rule="evenodd" />
+            </svg>
+            Volver al Tablero
+        </button>
+
+        <div class="card-dream p-8 text-center space-y-4">
+            <span id="det-icon" class="text-7xl block"></span>
+            <h2 id="det-name" class="text-3xl font-bold"></h2>
+            <div class="space-y-2">
+                <div class="flex justify-between text-xs font-bold text-gray-400 uppercase">
+                    <span>Progreso Preciso</span>
+                    <span id="det-percent" class="text-blue-400">0.00%</span>
+                </div>
+                <div class="progress-container">
+                    <div id="det-bar" class="progress-bar-fill" style="width: 0%"></div>
+                </div>
+                <div class="flex justify-between text-sm">
+                    <span id="det-current" class="text-green-400 font-bold text-xl"></span>
+                    <span id="det-total" class="text-gray-500 font-bold self-end"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="card-dream p-6 space-y-4">
+            <h3 class="text-center font-bold text-gray-300 uppercase text-xs tracking-widest">Movimiento de dinero</h3>
+            <input type="number" id="money-input" placeholder="$ Cantidad" class="w-full bg-slate-900 border-2 border-slate-700 rounded-2xl p-4 text-center text-3xl font-bold text-white focus:border-blue-500 outline-none">
+            
+            <div class="grid grid-cols-2 gap-4">
+                <button onclick="updateMoney('add')" class="bg-green-600 hover:bg-green-500 p-4 rounded-2xl font-bold text-xl active:scale-95 transition-all shadow-lg">‚ûï Met√≠</button>
+                <button onclick="updateMoney('sub')" class="bg-red-600 hover:bg-red-500 p-4 rounded-2xl font-bold text-xl active:scale-95 transition-all shadow-lg">‚ûñ Saqu√©</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: AGREGAR NUEVA META -->
+    <div id="modal-add" class="fixed inset-0 modal-blur hidden z-50 flex items-center justify-center p-6">
+        <div class="bg-slate-800 w-full max-w-xs rounded-3xl p-6 space-y-4 border border-slate-700 shadow-2xl">
+            <h3 class="text-xl font-bold text-center">Nuevo Deseo</h3>
+            <input type="text" id="new-name" placeholder="øQuÈ quieres comprar? " class="w-full bg-slate-900 p-3 rounded-xl border border-slate-700 outline-none text-sm text-white">
+            <input type="number" id="new-goal" placeholder="øCu·nto cuesta? ($)" class="w-full bg-slate-900 p-3 rounded-xl border border-slate-700 outline-none text-sm text-white">
+            <input type="text" id="new-icon" placeholder="Emoji" class="w-full bg-slate-900 p-3 rounded-xl border border-slate-700 outline-none text-center text-2xl">
+            
+            <div class="grid grid-cols-2 gap-3 pt-2">
+                <button onclick="closeAddModal()" class="bg-slate-700 p-3 rounded-xl font-bold text-xs uppercase text-gray-300">Cancelar</button>
+                <button onclick="saveDream()" class="bg-blue-600 p-3 rounded-xl font-bold text-xs uppercase text-white">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: CONFIRMAR BORRADO -->
+    <div id="modal-delete" class="fixed inset-0 modal-blur hidden z-50 flex items-center justify-center p-6">
+        <div class="bg-slate-800 w-full max-w-xs rounded-3xl p-8 text-center space-y-4 border border-red-500/30">
+            <div class="text-5xl">‚ö†Ô∏è</div>
+            <h3 class="text-xl font-bold">øSeguro que deseas borrar? </h3>
+            <p class="text-gray-400 text-sm">Si borras borras, el progreso se perder·</p>
+            <div class="grid grid-cols-2 gap-3">
+                <button onclick="closeDeleteModal()" class="bg-slate-700 p-3 rounded-xl font-bold">No</button>
+                <button onclick="confirmDelete()" class="bg-red-600 p-3 rounded-xl font-bold">SÌ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: VICTORIA -->
+    <div id="modal-win" class="fixed inset-0 modal-blur hidden z-50 flex items-center justify-center p-6">
+        <div class="bg-slate-800 w-full max-w-xs rounded-3xl p-8 text-center space-y-4 border-2 border-yellow-500 shadow-2xl">
+            <div class="text-7xl animate-bounce">ü•á</div>
+            <h3 class="text-2xl font-black text-yellow-400 uppercase">°LO LOGRASTE! </h3>
+            <p id="win-txt" class="text-sm text-gray-300"></p>
+            <button onclick="closeWin()" class="w-full bg-yellow-500 text-black font-extrabold py-4 rounded-xl text-lg active:scale-95 transition-transform">VE POR TU SUE—O</button>
+        </div>
+    </div>
+
+    <script>
+        // Use a unique key for storage
+        const STORAGE_KEY = 'mis_suenos_v_final';
+        let dreams = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+        let currentIndex = null;
+        let deleteIndex = null;
+
+        const currency = (val) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 }).format(val);
+
+        function saveLocal() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(dreams));
+        }
+
+        function renderList() {
+            const listContainer = document.getElementById('dreams-list');
+            listContainer.innerHTML = '';
+
+            if (dreams.length === 0) {
+                listContainer.innerHTML = `<div class="text-center py-20 text-gray-600 italic">No hay metas registradas, øDeseas ingresar algo? </div>`;
+                return;
+            }
+
+            dreams.forEach((d, i) => {
+                const percent = Math.min((d.current / d.goal) * 100, 100);
+                const item = document.createElement('div');
+                item.className = 'card-dream p-5 flex items-center gap-4 relative active:scale-95 transition-all shadow-md';
+                item.innerHTML = `
+                    <div class="text-4xl select-none" onclick="openDetail(${i})">${d.icon}</div>
+                    <div class="flex-1" onclick="openDetail(${i})">
+                        <div class="flex justify-between items-start">
+                            <h4 class="font-bold text-lg leading-tight">${d.name}</h4>
+                            <span class="text-[10px] font-black text-blue-400 bg-blue-400/10 px-2 py-0.5 rounded-full">${percent.toFixed(2)}%</span>
+                        </div>
+                        <div class="progress-container mt-2">
+                            <div class="progress-bar-fill" style="width: ${percent}%"></div>
+                        </div>
+                        <div class="flex justify-between mt-1 text-[10px] font-bold text-gray-500 uppercase">
+                            <span class="text-green-500/80">${currency(d.current)}</span>
+                            <span>Meta: ${currency(d.goal)}</span>
+                        </div>
+                    </div>
+                    <button onclick="openDeleteModal(${i})" class="text-red-500/40 hover:text-red-500 p-2 transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                    </button>
+                `;
+                listContainer.appendChild(item);
+            });
+        }
+
+        // --- NAVEGACI√ìN ---
+        function openDetail(index) {
+            currentIndex = index;
+            const d = dreams[index];
+            document.getElementById('det-name').innerText = d.name;
+            document.getElementById('det-icon').innerText = d.icon;
+            document.getElementById('det-total').innerText = `de ${currency(d.goal)}`;
+            
+            updateDetailUI();
+            document.getElementById('view-list').classList.add('hidden');
+            document.getElementById('view-detail').classList.remove('hidden');
+            window.scrollTo(0,0);
+        }
+
+        function goBack() {
+            document.getElementById('view-detail').classList.add('hidden');
+            document.getElementById('view-list').classList.remove('hidden');
+            renderList();
+        }
+
+        function updateDetailUI() {
+            const d = dreams[currentIndex];
+            const percent = Math.min((d.current / d.goal) * 100, 100);
+            document.getElementById('det-current').innerText = currency(d.current);
+            // Updated to show 2 decimal places
+            document.getElementById('det-percent').innerText = percent.toFixed(2) + '%';
+            document.getElementById('det-bar').style.width = percent + '%';
+        }
+
+        // --- DINERO ---
+        function updateMoney(type) {
+            const input = document.getElementById('money-input');
+            const val = parseFloat(input.value);
+            if (!val || val <= 0) return;
+
+            if (type === 'add') dreams[currentIndex].current += val;
+            else dreams[currentIndex].current -= val;
+
+            if (dreams[currentIndex].current < 0) dreams[currentIndex].current = 0;
+
+            saveLocal();
+            updateDetailUI();
+            input.value = '';
+
+            if (dreams[currentIndex].current >= dreams[currentIndex].goal) {
+                showWin();
+            }
+        }
+
+        // --- MODALES ---
+        function openAddModal() { document.getElementById('modal-add').classList.remove('hidden'); }
+        function closeAddModal() { document.getElementById('modal-add').classList.add('hidden'); }
+
+        function saveDream() {
+            const name = document.getElementById('new-name').value;
+            const goal = parseFloat(document.getElementById('new-goal').value);
+            const icon = document.getElementById('new-icon').value || 'üí∞';
+
+            if (!name || !goal) return;
+
+            dreams.push({ name, goal, current: 0, icon });
+            saveLocal();
+            closeAddModal();
+            renderList();
+
+            document.getElementById('new-name').value = '';
+            document.getElementById('new-goal').value = '';
+            document.getElementById('new-icon').value = '';
+        }
+
+        function openDeleteModal(index) {
+            deleteIndex = index;
+            document.getElementById('modal-delete').classList.remove('hidden');
+        }
+        function closeDeleteModal() { document.getElementById('modal-delete').classList.add('hidden'); }
+        
+        function confirmDelete() {
+            dreams.splice(deleteIndex, 1);
+            saveLocal();
+            closeDeleteModal();
+            renderList();
+        }
+
+        function showWin() {
+            const d = dreams[currentIndex];
+            document.getElementById('win-txt').innerText = `¬°Ya tienes los ${currency(d.goal)} para tu ${d.name}! H√°blale al Cristian y v√°yanse directo a la agencia.`;
+            document.getElementById('modal-win').classList.remove('hidden');
+            
+            // Celebration confetti
+            var duration = 5 * 1000;
+            var animationEnd = Date.now() + duration;
+            var defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 1000 };
+
+            function randomInRange(min, max) { return Math.random() * (max - min) + min; }
+
+            var interval = setInterval(function() {
+                var timeLeft = animationEnd - Date.now();
+                if (timeLeft <= 0) return clearInterval(interval);
+                var particleCount = 50 * (timeLeft / duration);
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } }));
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } }));
+            }, 250);
+        }
+        function closeWin() { document.getElementById('modal-win').classList.add('hidden'); }
+
+        window.onload = renderList;
+    </script>
+</body>
+</html>
